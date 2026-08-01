@@ -1,6 +1,19 @@
 const express = require('express');
 const router = express.Router();
+const mongoose = require('mongoose');
 const Transaction = require('../models/Transaction');
+
+// Middleware to check DB connection
+const checkDbConnection = (req, res, next) => {
+  if (mongoose.connection.readyState !== 1) {
+    return res.status(503).json({ 
+      message: 'Database is connecting or MONGODB_URI is not configured in Render Environment settings yet.' 
+    });
+  }
+  next();
+};
+
+router.use(checkDbConnection);
 
 // Get all transactions
 router.get('/', async (req, res) => {
