@@ -19,12 +19,13 @@ app.get('/', (req, res) => {
 app.use('/api/transactions', transactionRoutes);
 
 // Connect to MongoDB
-if (process.env.MONGODB_URI) {
-  mongoose.connect(process.env.MONGODB_URI)
+const mongoURI = process.env.MONGODB_URI;
+if (mongoURI) {
+  mongoose.connect(mongoURI)
     .then(() => console.log('Connected to MongoDB Atlas successfully!'))
-    .catch((err) => console.error('MongoDB Connection Error:', err));
+    .catch((err) => console.error('MongoDB Connection Error:', err.message));
 } else {
-  console.warn('Warning: MONGODB_URI environment variable is missing!');
+  console.log('Notice: MONGODB_URI environment variable is not set on Render yet.');
 }
 
 app.listen(PORT, () => {
