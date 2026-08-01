@@ -5,7 +5,7 @@ import TransactionForm from './components/TransactionForm';
 import TransactionList from './components/TransactionList';
 import ExpenseChart from './components/ExpenseChart';
 
-const API_URL = 'http://localhost:5000/api/transactions';
+const API_URL = 'https://suhagi-project.onrender.com/api/transactions';
 
 function App() {
   const [transactions, setTransactions] = useState([]);
