@@ -9,7 +9,9 @@ const JWT_SECRET = process.env.JWT_SECRET || 'expense_tracker_secret_key_12345';
 
 // Configure Nodemailer Transporter
 const transporter = nodemailer.createTransport({
-  service: 'gmail',
+  host: 'smtp.gmail.com',
+  port: 465,
+  secure: true,
   auth: {
     user: process.env.EMAIL_USER ? process.env.EMAIL_USER.trim().toLowerCase() : '',
     pass: process.env.EMAIL_PASS ? process.env.EMAIL_PASS.replace(/\s+/g, '').toLowerCase() : ''
@@ -20,28 +22,29 @@ const transporter = nodemailer.createTransport({
 const sendOtpEmail = async (email, otp) => {
   console.log(`[AUTH] Generated 6-Digit OTP for ${email}: ${otp}`);
   if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
-    console.log('[AUTH] Nodemailer credentials not configured. OTP logged above for testing.');
+    console.log('[AUTH] Nodemailer credentials not configured in environment variables.');
     return;
   }
 
   const mailOptions = {
-    from: `"Expense Tracker" <${process.env.EMAIL_USER}>`,
+    from: `"Expense Tracker" <${process.env.EMAIL_USER.trim()}>`,
     to: email,
     subject: 'Verification Code - Expense Tracker',
     html: `
-      <div style="font-family: Arial, sans-serif; padding: 20px; color: #333; background-color: #0f172a; border-radius: 10px;">
-        <h2 style="color: #6366f1;">Verify Your Account</h2>
-        <p style="color: #cbd5e1;">Your 6-digit email verification code is:</p>
-        <div style="font-size: 32px; font-weight: bold; letter-spacing: 5px; color: #10b981; margin: 20px 0;">${otp}</div>
-        <p style="color: #94a3b8; font-size: 14px;">This OTP will expire in 10 minutes. If you did not request this, please ignore this email.</p>
+      <div style="font-family: Arial, sans-serif; padding: 25px; color: #f8fafc; background-color: #0f172a; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1);">
+        <h2 style="color: #6366f1; font-size: 24px; margin-bottom: 10px;">Verify Your Account</h2>
+        <p style="color: #cbd5e1; font-size: 16px;">Your 6-digit email verification code is:</p>
+        <div style="font-size: 36px; font-weight: bold; letter-spacing: 6px; color: #10b981; margin: 20px 0; background: rgba(16, 185, 129, 0.1); padding: 15px; border-radius: 8px; text-align: center; display: inline-block;">${otp}</div>
+        <p style="color: #94a3b8; font-size: 14px; margin-top: 15px;">This OTP will expire in 10 minutes. If you did not request this, please ignore this email.</p>
       </div>
     `
   };
 
   try {
-    await transporter.sendMail(mailOptions);
+    const info = await transporter.sendMail(mailOptions);
+    console.log('[AUTH] Email sent successfully:', info.messageId);
   } catch (err) {
-    console.error('Error sending OTP email:', err);
+    console.error('[AUTH] Failed to send email via SMTP:', err);
   }
 };
 
