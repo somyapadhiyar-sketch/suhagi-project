@@ -16,6 +16,14 @@ export default function ExpenseChart({ transactions }) {
     value: categoryData[key]
   })).sort((a, b) => b.value - a.value);
 
+  const formatRupees = (value) => {
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 2
+    }).format(value);
+  };
+
   if (data.length === 0) {
     return null;
   }
@@ -23,7 +31,7 @@ export default function ExpenseChart({ transactions }) {
   return (
     <div className="card" style={{ animationDelay: '0.3s' }}>
       <div className="card-title">
-        <PieChartIcon size={20}/> Spending by Category
+        <PieChartIcon size={20}/> Spending by Category (₹)
       </div>
       <div style={{ height: '300px', width: '100%' }}>
         <ResponsiveContainer width="100%" height="100%">
@@ -33,7 +41,7 @@ export default function ExpenseChart({ transactions }) {
               cx="50%"
               cy="50%"
               innerRadius={60}
-              outerRadius={80}
+              outerRadius={85}
               paddingAngle={5}
               dataKey="value"
             >
@@ -42,8 +50,8 @@ export default function ExpenseChart({ transactions }) {
               ))}
             </Pie>
             <Tooltip 
-              formatter={(value) => `$${value.toFixed(2)}`}
-              contentStyle={{ backgroundColor: '#1e293b', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px' }}
+              formatter={(value) => formatRupees(value)}
+              contentStyle={{ backgroundColor: '#0f172a', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '12px' }}
               itemStyle={{ color: '#f8fafc' }}
             />
             <Legend verticalAlign="bottom" height={36} />

@@ -2,12 +2,20 @@ import { Edit2, Trash2, List } from 'lucide-react';
 import { format } from 'date-fns';
 
 export default function TransactionList({ transactions, onEdit, onDelete }) {
+  const formatRupees = (amount) => {
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 2
+    }).format(amount);
+  };
+
   if (transactions.length === 0) {
     return (
       <div className="card">
         <div className="empty-state">
           <List size={48} />
-          <p>No transactions found. Add one to get started!</p>
+          <p>No transactions found. Add your monthly income or expenses to get started!</p>
         </div>
       </div>
     );
@@ -30,7 +38,7 @@ export default function TransactionList({ transactions, onEdit, onDelete }) {
             
             <div className="tx-amount">
               <span className={tx.type === 'income' ? 'income' : 'expense'}>
-                {tx.type === 'income' ? '+' : '-'}${tx.amount.toFixed(2)}
+                {tx.type === 'income' ? '+' : '-'}{formatRupees(tx.amount)}
               </span>
               <div className="actions">
                 <button className="btn btn-icon" onClick={() => onEdit(tx)} title="Edit">

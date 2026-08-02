@@ -4,6 +4,8 @@ import { Search } from 'lucide-react';
 import TransactionForm from './components/TransactionForm';
 import TransactionList from './components/TransactionList';
 import ExpenseChart from './components/ExpenseChart';
+import SummaryCards from './components/SummaryCards';
+import WelcomeHeader from './components/WelcomeHeader';
 import AuthModal from './components/AuthModal';
 import Navbar from './components/Navbar';
 
@@ -15,6 +17,7 @@ function App() {
   const [transactions, setTransactions] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [editingTransaction, setEditingTransaction] = useState(null);
+  const [formType, setFormType] = useState('expense');
 
   const getAuthHeader = () => ({
     headers: { Authorization: `Bearer ${token}` }
@@ -80,6 +83,8 @@ function App() {
     setEditingTransaction(transaction);
   };
 
+  const hasIncome = transactions.some(t => t.type === 'income');
+
   return (
     <div>
       {!token ? (
@@ -88,10 +93,12 @@ function App() {
         <>
           <Navbar user={user} onLogout={handleLogout} />
           <div className="container">
-            <header className="header">
-              <h1>ExpenseTracker</h1>
-              <p>Master your money, beautifully.</p>
-            </header>
+            <WelcomeHeader 
+              hasIncome={hasIncome} 
+              onStartIncome={() => setFormType('income')} 
+            />
+
+            <SummaryCards transactions={transactions} />
 
             <div className="flex-between">
               <div className="search-bar" style={{ maxWidth: '400px' }}>
@@ -120,6 +127,7 @@ function App() {
                   onSave={handleSaveTransaction} 
                   editingTransaction={editingTransaction} 
                   onCancel={() => setEditingTransaction(null)} 
+                  defaultType={formType}
                 />
                 <ExpenseChart transactions={transactions} />
               </div>
