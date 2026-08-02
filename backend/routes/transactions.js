@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const mongoose = require('mongoose');
 const Transaction = require('../models/Transaction');
+const auth = require('../middleware/auth');
 
 // Middleware to check DB connection
 const checkDbConnection = (req, res, next) => {
@@ -14,12 +15,13 @@ const checkDbConnection = (req, res, next) => {
 };
 
 router.use(checkDbConnection);
+router.use(auth); // Protect all transaction routes with JWT authentication
 
-// Get all transactions
+// Get user's transactions
 router.get('/', async (req, res) => {
   try {
     const { search, category, startDate, endDate } = req.query;
-    let query = {};
+    let query = { userId: req.user.id };
 
     if (search) {
       query.description = { $regex: search, $options: 'i' };
@@ -40,9 +42,12 @@ router.get('/', async (req, res) => {
   }
 });
 
-// Create a transaction
+// Create a transaction for logged in user
 router.post('/', async (req, res) => {
-  const transaction = new Transaction(req.body);
+  const transaction = new Transaction({
+    ...req.body,
+    userId: req.user.id
+  });
   try {
     const newTransaction = await transaction.save();
     res.status(201).json(newTransaction);
@@ -51,26 +56,26 @@ router.post('/', async (req, res) => {
   }
 });
 
-// Update a transaction
+// Update a transaction (only if owned by user)
 router.put('/:id', async (req, res) => {
   try {
-    const updatedTransaction = await Transaction.findByIdAndUpdate(
-      req.params.id,
+    const updatedTransaction = await Transaction.findOneAndUpdate(
+      { _id: req.params.id, userId: req.user.id },
       req.body,
       { new: true }
     );
-    if (!updatedTransaction) return res.status(404).json({ message: 'Transaction not found' });
+    if (!updatedTransaction) return res.status(404).json({ message: 'Transaction not found or unauthorized' });
     res.json(updatedTransaction);
   } catch (err) {
     res.status(400).json({ message: err.message });
   }
 });
 
-// Delete a transaction
+// Delete a transaction (only if owned by user)
 router.delete('/:id', async (req, res) => {
   try {
-    const transaction = await Transaction.findByIdAndDelete(req.params.id);
-    if (!transaction) return res.status(404).json({ message: 'Transaction not found' });
+    const transaction = await Transaction.findOneAndDelete({ _id: req.params.id, userId: req.user.id });
+    if (!transaction) return res.status(404).json({ message: 'Transaction not found or unauthorized' });
     res.json({ message: 'Transaction deleted' });
   } catch (err) {
     res.status(500).json({ message: err.message });

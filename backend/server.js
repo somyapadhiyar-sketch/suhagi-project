@@ -4,6 +4,7 @@ const cors = require('cors');
 require('dotenv').config();
 
 const transactionRoutes = require('./routes/transactions');
+const authRoutes = require('./routes/auth');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -16,6 +17,7 @@ app.get('/', (req, res) => {
   res.json({ status: 'Online', message: 'Expense Tracker Backend API is running smoothly!' });
 });
 
+app.use('/api/auth', authRoutes);
 app.use('/api/transactions', transactionRoutes);
 
 // Connect to MongoDB

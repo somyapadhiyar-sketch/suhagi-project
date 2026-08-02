@@ -4,34 +4,61 @@ import { Search } from 'lucide-react';
 import TransactionForm from './components/TransactionForm';
 import TransactionList from './components/TransactionList';
 import ExpenseChart from './components/ExpenseChart';
+import AuthModal from './components/AuthModal';
+import Navbar from './components/Navbar';
 
 const API_URL = 'https://suhagi-project.onrender.com/api/transactions';
 
 function App() {
+  const [token, setToken] = useState(localStorage.getItem('token') || '');
+  const [user, setUser] = useState(JSON.parse(localStorage.getItem('user') || 'null'));
   const [transactions, setTransactions] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [editingTransaction, setEditingTransaction] = useState(null);
 
+  const getAuthHeader = () => ({
+    headers: { Authorization: `Bearer ${token}` }
+  });
+
   const fetchTransactions = async () => {
+    if (!token) return;
     try {
       const query = searchQuery ? `?search=${searchQuery}` : '';
-      const response = await axios.get(`${API_URL}${query}`);
+      const response = await axios.get(`${API_URL}${query}`, getAuthHeader());
       setTransactions(response.data);
     } catch (error) {
+      if (error.response?.status === 401) {
+        handleLogout();
+      }
       console.error('Error fetching transactions:', error);
     }
   };
 
   useEffect(() => {
-    fetchTransactions();
-  }, [searchQuery]);
+    if (token) {
+      fetchTransactions();
+    }
+  }, [searchQuery, token]);
+
+  const handleLoginSuccess = (newToken, newUser) => {
+    setToken(newToken);
+    setUser(newUser);
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    setToken('');
+    setUser(null);
+    setTransactions([]);
+  };
 
   const handleSaveTransaction = async (transactionData) => {
     try {
       if (editingTransaction) {
-        await axios.put(`${API_URL}/${editingTransaction._id}`, transactionData);
+        await axios.put(`${API_URL}/${editingTransaction._id}`, transactionData, getAuthHeader());
       } else {
-        await axios.post(API_URL, transactionData);
+        await axios.post(API_URL, transactionData, getAuthHeader());
       }
       setEditingTransaction(null);
       fetchTransactions();
@@ -42,7 +69,7 @@ function App() {
 
   const handleDelete = async (id) => {
     try {
-      await axios.delete(`${API_URL}/${id}`);
+      await axios.delete(`${API_URL}/${id}`, getAuthHeader());
       fetchTransactions();
     } catch (error) {
       console.error('Error deleting transaction:', error);
@@ -54,43 +81,52 @@ function App() {
   };
 
   return (
-    <div className="container">
-      <header className="header">
-        <h1>ExpenseTracker</h1>
-        <p>Master your money, beautifully.</p>
-      </header>
+    <div>
+      {!token ? (
+        <AuthModal onLoginSuccess={handleLoginSuccess} />
+      ) : (
+        <>
+          <Navbar user={user} onLogout={handleLogout} />
+          <div className="container">
+            <header className="header">
+              <h1>ExpenseTracker</h1>
+              <p>Master your money, beautifully.</p>
+            </header>
 
-      <div className="flex-between">
-        <div className="search-bar" style={{ maxWidth: '400px' }}>
-          <Search className="search-icon" size={20} />
-          <input 
-            type="text" 
-            className="form-control" 
-            placeholder="Search transactions..." 
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-        </div>
-      </div>
+            <div className="flex-between">
+              <div className="search-bar" style={{ maxWidth: '400px' }}>
+                <Search className="search-icon" size={20} />
+                <input 
+                  type="text" 
+                  className="form-control" 
+                  placeholder="Search transactions..." 
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+            </div>
 
-      <div className="dashboard-grid">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-          <TransactionList 
-            transactions={transactions} 
-            onEdit={handleEdit} 
-            onDelete={handleDelete} 
-          />
-        </div>
-        
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-          <TransactionForm 
-            onSave={handleSaveTransaction} 
-            editingTransaction={editingTransaction} 
-            onCancel={() => setEditingTransaction(null)} 
-          />
-          <ExpenseChart transactions={transactions} />
-        </div>
-      </div>
+            <div className="dashboard-grid">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+                <TransactionList 
+                  transactions={transactions} 
+                  onEdit={handleEdit} 
+                  onDelete={handleDelete} 
+                />
+              </div>
+              
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+                <TransactionForm 
+                  onSave={handleSaveTransaction} 
+                  editingTransaction={editingTransaction} 
+                  onCancel={() => setEditingTransaction(null)} 
+                />
+                <ExpenseChart transactions={transactions} />
+              </div>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }
