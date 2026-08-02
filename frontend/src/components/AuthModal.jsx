@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import axios from 'axios';
-import { Mail, Lock, KeyRound, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Mail, Lock, KeyRound, ArrowRight, ShieldCheck, Zap } from 'lucide-react';
 
 const AUTH_URL = 'https://suhagi-project.onrender.com/api/auth';
 
@@ -12,7 +12,7 @@ export default function AuthModal({ onLoginSuccess }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [infoMsg, setInfoMsg] = useState('');
-  const [demoOtp, setDemoOtp] = useState('');
+  const [generatedOtp, setGeneratedOtp] = useState('');
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -25,7 +25,7 @@ export default function AuthModal({ onLoginSuccess }) {
         const res = await axios.post(`${AUTH_URL}/signup`, { email, password });
         setInfoMsg(res.data.message);
         if (res.data.otpForTesting) {
-          setDemoOtp(res.data.otpForTesting);
+          setGeneratedOtp(res.data.otpForTesting);
         }
         setMode('otp');
       } else if (mode === 'otp') {
@@ -41,11 +41,29 @@ export default function AuthModal({ onLoginSuccess }) {
       }
     } catch (err) {
       if (err.response?.data?.needsVerification) {
-        setInfoMsg('Please enter the 6-digit verification OTP sent to your email.');
+        setInfoMsg('Please enter your 6-digit verification code below.');
         setMode('otp');
       } else {
         setError(err.response?.data?.message || 'An error occurred. Please try again.');
       }
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAutoFillAndVerify = async (codeToUse) => {
+    const targetOtp = codeToUse || generatedOtp;
+    if (!targetOtp) return;
+    setOtp(targetOtp);
+    setLoading(true);
+    setError('');
+    try {
+      const res = await axios.post(`${AUTH_URL}/verify-otp`, { email, otp: targetOtp });
+      localStorage.setItem('token', res.data.token);
+      localStorage.setItem('user', JSON.stringify(res.data.user));
+      onLoginSuccess(res.data.token, res.data.user);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Verification failed. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -57,9 +75,9 @@ export default function AuthModal({ onLoginSuccess }) {
     try {
       const res = await axios.post(`${AUTH_URL}/resend-otp`, { email });
       setInfoMsg(res.data.message);
-      if (res.data.otpForTesting) setDemoOtp(res.data.otpForTesting);
+      if (res.data.otpForTesting) setGeneratedOtp(res.data.otpForTesting);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to resend OTP.');
+      setError(err.response?.data?.message || 'Failed to generate new OTP code.');
     } finally {
       setLoading(false);
     }
@@ -72,34 +90,34 @@ export default function AuthModal({ onLoginSuccess }) {
       left: 0,
       right: 0,
       bottom: 0,
-      background: 'rgba(9, 13, 22, 0.85)',
-      backdropFilter: 'blur(16px)',
+      background: 'rgba(9, 13, 22, 0.88)',
+      backdropFilter: 'blur(20px)',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
       zIndex: 1000,
       padding: '1.5rem'
     }}>
-      <div className="card" style={{ maxWidth: '440px', width: '100%', padding: '2.5rem 2rem' }}>
+      <div className="card" style={{ maxWidth: '450px', width: '100%', padding: '2.5rem 2rem' }}>
         <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
           <div style={{
-            width: '56px',
-            height: '56px',
-            borderRadius: '1rem',
+            width: '60px',
+            height: '60px',
+            borderRadius: '1.25rem',
             background: 'var(--primary-gradient)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            margin: '0 auto 1rem',
+            margin: '0 auto 1.25rem',
             boxShadow: 'var(--shadow-glow)'
           }}>
-            {mode === 'otp' ? <ShieldCheck size={32} color="#fff" /> : <KeyRound size={32} color="#fff" />}
+            {mode === 'otp' ? <ShieldCheck size={34} color="#fff" /> : <KeyRound size={34} color="#fff" />}
           </div>
           <h2 style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--text-main)' }}>
-            {mode === 'login' ? 'Welcome Back' : mode === 'signup' ? 'Create Account' : 'Email Verification'}
+            {mode === 'login' ? 'Welcome Back' : mode === 'signup' ? 'Create Account' : 'Account Verification'}
           </h2>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '0.25rem' }}>
-            {mode === 'login' ? 'Log in to access your private expense dashboard' : mode === 'signup' ? 'Sign up to manage your personal finances' : `Enter the 6-digit OTP code sent to ${email}`}
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '0.35rem' }}>
+            {mode === 'login' ? 'Log in to access your private expense dashboard' : mode === 'signup' ? 'Sign up to manage your personal finances' : `Verify your email: ${email}`}
           </p>
         </div>
 
@@ -108,7 +126,7 @@ export default function AuthModal({ onLoginSuccess }) {
             background: 'rgba(244, 63, 94, 0.15)',
             border: '1px solid rgba(244, 63, 94, 0.3)',
             color: '#f43f5e',
-            padding: '0.75rem 1rem',
+            padding: '0.85rem 1rem',
             borderRadius: '0.75rem',
             marginBottom: '1.25rem',
             fontSize: '0.875rem'
@@ -122,7 +140,7 @@ export default function AuthModal({ onLoginSuccess }) {
             background: 'rgba(16, 185, 129, 0.15)',
             border: '1px solid rgba(16, 185, 129, 0.3)',
             color: '#10b981',
-            padding: '0.75rem 1rem',
+            padding: '0.85rem 1rem',
             borderRadius: '0.75rem',
             marginBottom: '1.25rem',
             fontSize: '0.875rem'
@@ -131,18 +149,37 @@ export default function AuthModal({ onLoginSuccess }) {
           </div>
         )}
 
-        {demoOtp && mode === 'otp' && (
+        {/* Instant OTP Banner */}
+        {mode === 'otp' && generatedOtp && (
           <div style={{
-            background: 'rgba(99, 102, 241, 0.15)',
-            border: '1px solid rgba(99, 102, 241, 0.3)',
-            color: '#a5b4fc',
-            padding: '0.75rem 1rem',
-            borderRadius: '0.75rem',
-            marginBottom: '1.25rem',
-            fontSize: '0.875rem',
+            background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.2) 0%, rgba(16, 185, 129, 0.2) 100%)',
+            border: '1px solid rgba(16, 185, 129, 0.4)',
+            borderRadius: '1rem',
+            padding: '1.25rem',
+            marginBottom: '1.5rem',
             textAlign: 'center'
           }}>
-            <strong>Verification OTP:</strong> {demoOtp}
+            <div style={{ fontSize: '0.8rem', color: '#a5b4fc', textTransform: 'uppercase', letterSpacing: '0.05em', fontWeight: 700, marginBottom: '0.5rem' }}>
+              Your 6-Digit Security Code
+            </div>
+            <div style={{ fontSize: '2rem', fontWeight: 900, letterSpacing: '0.4rem', color: '#10b981', fontFamily: 'monospace' }}>
+              {generatedOtp}
+            </div>
+            <button
+              type="button"
+              onClick={() => handleAutoFillAndVerify(generatedOtp)}
+              disabled={loading}
+              className="btn btn-primary"
+              style={{
+                marginTop: '1rem',
+                padding: '0.6rem 1.25rem',
+                fontSize: '0.875rem',
+                background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+                boxShadow: '0 4px 15px rgba(16, 185, 129, 0.3)'
+              }}
+            >
+              <Zap size={16} /> Auto-Verify Code
+            </button>
           </div>
         )}
 
@@ -185,7 +222,7 @@ export default function AuthModal({ onLoginSuccess }) {
 
           {mode === 'otp' && (
             <div className="form-group">
-              <label>6-Digit Verification Code</label>
+              <label>Enter 6-Digit Code Manually</label>
               <input
                 type="text"
                 className="form-control"
@@ -200,7 +237,7 @@ export default function AuthModal({ onLoginSuccess }) {
           )}
 
           <button type="submit" className="btn btn-primary" disabled={loading} style={{ marginTop: '1rem' }}>
-            {loading ? 'Please wait...' : mode === 'login' ? 'Sign In' : mode === 'signup' ? 'Send OTP Code' : 'Verify & Continue'}
+            {loading ? 'Please wait...' : mode === 'login' ? 'Sign In' : mode === 'signup' ? 'Generate Security OTP' : 'Verify & Enter Dashboard'}
             {!loading && <ArrowRight size={18} />}
           </button>
         </form>
@@ -213,7 +250,7 @@ export default function AuthModal({ onLoginSuccess }) {
               disabled={loading}
               style={{ background: 'none', border: 'none', color: '#a5b4fc', cursor: 'pointer', fontSize: '0.875rem' }}
             >
-              Resend OTP Code
+              Generate New OTP Code
             </button>
           </div>
         )}
