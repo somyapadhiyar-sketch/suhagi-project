@@ -14,7 +14,10 @@ export default function TransactionForm({ onSave, editingTransaction, onCancel, 
     incomeSource: INCOME_SOURCES[0]
   });
 
+  const [formError, setFormError] = useState('');
+
   useEffect(() => {
+    setFormError('');
     if (editingTransaction) {
       setFormData({
         ...editingTransaction,
@@ -58,6 +61,13 @@ export default function TransactionForm({ onSave, editingTransaction, onCancel, 
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    setFormError('');
+
+    const numAmount = Number(formData.amount);
+    if (!numAmount || numAmount <= 0) {
+      setFormError('Amount must be a positive number greater than ₹0.');
+      return;
+    }
     
     const finalDescription = formData.type === 'income' 
       ? (formData.incomeSource === 'Monthly Salary' ? 'Monthly Salary' : (formData.description || formData.incomeSource))
@@ -67,7 +77,7 @@ export default function TransactionForm({ onSave, editingTransaction, onCancel, 
 
     onSave({
       description: finalDescription,
-      amount: Number(formData.amount),
+      amount: Math.abs(numAmount),
       category: finalCategory,
       type: formData.type,
       date: formData.date
@@ -112,6 +122,20 @@ export default function TransactionForm({ onSave, editingTransaction, onCancel, 
           <TrendingUp size={18} /> Income
         </button>
       </div>
+
+      {formError && (
+        <div style={{
+          background: 'rgba(244, 63, 94, 0.15)',
+          border: '1px solid rgba(244, 63, 94, 0.3)',
+          color: '#f43f5e',
+          padding: '0.75rem 1rem',
+          borderRadius: '0.75rem',
+          marginBottom: '1.25rem',
+          fontSize: '0.875rem'
+        }}>
+          {formError}
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} key={formData.type} style={{ animation: 'fadeInUp 0.4s ease-out' }}>
         
@@ -168,6 +192,8 @@ export default function TransactionForm({ onSave, editingTransaction, onCancel, 
                 className="form-control" 
                 placeholder="₹ 50000"
                 step="0.01" 
+                min="0.01"
+                onKeyDown={(e) => { if (e.key === '-' || e.key === 'e') e.preventDefault(); }}
                 value={formData.amount} 
                 onChange={handleChange}
                 required 
@@ -210,6 +236,8 @@ export default function TransactionForm({ onSave, editingTransaction, onCancel, 
                 className="form-control" 
                 placeholder="₹ 1500"
                 step="0.01" 
+                min="0.01"
+                onKeyDown={(e) => { if (e.key === '-' || e.key === 'e') e.preventDefault(); }}
                 value={formData.amount} 
                 onChange={handleChange}
                 required 

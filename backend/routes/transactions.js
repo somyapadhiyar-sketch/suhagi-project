@@ -44,8 +44,13 @@ router.get('/', async (req, res) => {
 
 // Create a transaction for logged in user
 router.post('/', async (req, res) => {
+  if (!req.body.amount || Number(req.body.amount) <= 0) {
+    return res.status(400).json({ message: 'Amount must be a positive number greater than ₹0.' });
+  }
+
   const transaction = new Transaction({
     ...req.body,
+    amount: Math.abs(Number(req.body.amount)),
     userId: req.user.id
   });
   try {
@@ -58,10 +63,19 @@ router.post('/', async (req, res) => {
 
 // Update a transaction (only if owned by user)
 router.put('/:id', async (req, res) => {
+  if (req.body.amount && Number(req.body.amount) <= 0) {
+    return res.status(400).json({ message: 'Amount must be a positive number greater than ₹0.' });
+  }
+
   try {
+    const updateData = { ...req.body };
+    if (updateData.amount) {
+      updateData.amount = Math.abs(Number(updateData.amount));
+    }
+
     const updatedTransaction = await Transaction.findOneAndUpdate(
       { _id: req.params.id, userId: req.user.id },
-      req.body,
+      updateData,
       { new: true }
     );
     if (!updatedTransaction) return res.status(404).json({ message: 'Transaction not found or unauthorized' });
