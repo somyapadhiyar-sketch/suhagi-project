@@ -11,8 +11,8 @@ const JWT_SECRET = process.env.JWT_SECRET || 'expense_tracker_secret_key_12345';
 const transporter = nodemailer.createTransport({
   service: 'gmail',
   auth: {
-    user: process.env.EMAIL_USER ? process.env.EMAIL_USER.trim() : '',
-    pass: process.env.EMAIL_PASS ? process.env.EMAIL_PASS.replace(/\s+/g, '') : ''
+    user: process.env.EMAIL_USER ? process.env.EMAIL_USER.trim().toLowerCase() : '',
+    pass: process.env.EMAIL_PASS ? process.env.EMAIL_PASS.replace(/\s+/g, '').toLowerCase() : ''
   }
 });
 
