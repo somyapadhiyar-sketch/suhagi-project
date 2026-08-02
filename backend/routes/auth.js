@@ -40,12 +40,10 @@ const sendOtpEmail = async (email, otp) => {
     `
   };
 
-  try {
-    const info = await transporter.sendMail(mailOptions);
-    console.log('[AUTH] Email sent successfully:', info.messageId);
-  } catch (err) {
-    console.error('[AUTH] Failed to send email via SMTP:', err);
-  }
+  // Send email asynchronously in background so HTTP response is instant!
+  transporter.sendMail(mailOptions)
+    .then(info => console.log('[AUTH] Email sent successfully:', info.messageId))
+    .catch(err => console.error('[AUTH] SMTP Error (non-blocking):', err.message));
 };
 
 // 1. SIGNUP Route
